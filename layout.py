@@ -30,6 +30,7 @@ layout = dbc.Container(fluid=True, style={'font-family': 'Sans-serif'}, children
                 dbc.Col(dcc.Dropdown(id='column-dropdown', multi=True, style={'marginBottom': '20px'}), width=12),
                 dbc.Col(html.Label("Step 3: Select the Identifier Column.", style={'fontWeight': 'bold'}), width=12),
                 dbc.Col(dcc.Dropdown(id='identifier-dropdown', style={'marginBottom': '20px'}), width=12),
+                dbc.Col(html.Div(id='log-warning', role='alert', className='text-warning'), width=12),
                 dbc.Col(html.Div(id='conversion-div', style={'marginBottom': '20px'}), width=12),
                 dbc.Col(html.Div(id='converted-data'), width=12),
                 dbc.Col(dcc.Store(id='updated-data-store')), 

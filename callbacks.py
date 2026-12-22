@@ -116,7 +116,8 @@ def update_converted_data(data):
 
 @dash.callback(
     [Output('updated-data-store', 'data'),
-     Output('log-transformed-store', 'data')],   
+     Output('log-transformed-store', 'data'),
+     Output('log-warning', 'children')],
     [Input({'type': 'from-dropdown', 'index': ALL}, 'value'),
      Input({'type': 'to-dropdown', 'index': ALL}, 'value'),
      Input({'type': 'rename-input', 'index': ALL}, 'value'),
@@ -138,13 +139,15 @@ def update_data_store(from_factors, to_factors, rename_columns, transform_values
 
     df = df[selected_columns]
     log_transformed_columns = {}
-
+    invalid_log_rows = np.zeros(len(df), dtype=bool)
 
     for col, from_factor, to_factor, new_col_name, transform_value in zip(selected_columns, from_factors, to_factors, rename_columns, transform_values):
         conversion_factor = from_factor / to_factor
         df[col] = df[col] * conversion_factor  # Update values in the original column
         if transform_value == 'Log10':
-            df[col] = np.log10(df[col])
+            invalid = (df[col] <= 0) | ~np.isfinite(df[col])
+            invalid_log_rows |= invalid.to_numpy()
+            df[col] = np.log10(df[col].mask(invalid))
             log_transformed_columns[col] = True
         else:
             log_transformed_columns[col] = False
@@ -156,7 +159,12 @@ def update_data_store(from_factors, to_factors, rename_columns, transform_values
 
     df.dropna(inplace=True)
     df_dict = df.to_dict(orient='split')
-    return df_dict, log_transformed_columns
+    count = invalid_log_rows.sum()
+    warning = ""
+    if count:
+        unit = "row" if count == 1 else "rows"
+        warning = f"Log10 skipped {count} {unit} with non-positive or non-finite values."
+    return df_dict, log_transformed_columns, warning
 
 @dash.callback(
     [Output('x-axis-dropdown', 'options'), Output('y-axis-dropdown', 'options')],
